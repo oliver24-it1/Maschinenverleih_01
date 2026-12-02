@@ -24,7 +24,7 @@
 
       <!-- Desktop-Navigation -->
       <nav aria-label="Hauptnavigation" class="hidden lg:block">
-        <ul class="flex items-center gap-1">
+        <ul class="flex items-center gap-0.5 xl:gap-1">
           @for (eintrag of navigation; track eintrag.bezeichnung) {
             <li>
               @if (eintrag.pfad) {
@@ -32,7 +32,7 @@
                   [routerLink]="eintrag.pfad"
                   routerLinkActive="nav-aktiv"
                   ariaCurrentWhenActive="page"
-                  [routerLinkActiveOptions]="{ exact: true }"
+                  [routerLinkActiveOptions]="{ exact: eintrag.pfad === '/' }"
                   class="nav-link"
                   >{{ eintrag.bezeichnung }}</a
                 >
@@ -52,8 +52,27 @@
         </ul>
       </nav>
 
-      <div class="hidden lg:block">
-        <a routerLink="/stammdaten" class="btn btn-primary btn-shimmer btn-sm">Excel importieren</a>
+      <div class="hidden items-center gap-3 lg:flex">
+        @if (profil(); as angemeldet) {
+          <span
+            class="hidden items-center gap-2 text-sm whitespace-nowrap text-chalk-muted 2xl:flex"
+          >
+            <svg lucideUserRound [size]="16" class="text-petrol-200" />
+            <span><span class="sr-only">Angemeldet als </span>{{ angemeldet.anzeigename }}</span>
+          </span>
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm whitespace-nowrap"
+            [attr.title]="'Angemeldet als ' + angemeldet.anzeigename"
+            (click)="abmelden()"
+          >
+            <svg lucideLogOut [size]="16" />
+            <span class="sr-only 2xl:not-sr-only">Abmelden</span>
+            <span class="sr-only">({{ angemeldet.anzeigename }})</span>
+          </button>
+        } @else {
+          <a [routerLink]="anmeldeRoute" class="btn btn-primary btn-shimmer btn-sm">Anmelden</a>
+        }
       </div>
 
       <!-- Mobil-Menü -->
@@ -88,7 +107,7 @@
                 [routerLink]="eintrag.pfad"
                 routerLinkActive="nav-aktiv"
                 ariaCurrentWhenActive="page"
-                [routerLinkActiveOptions]="{ exact: true }"
+                [routerLinkActiveOptions]="{ exact: eintrag.pfad === '/' }"
                 class="nav-link w-full !py-3.5"
                 >{{ eintrag.bezeichnung }}</a
               >
@@ -105,6 +124,20 @@
             }
           </li>
         }
+        <li class="py-3">
+          @if (profil(); as angemeldet) {
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm w-full justify-start"
+              (click)="abmelden()"
+            >
+              <svg lucideLogOut [size]="16" />
+              Abmelden ({{ angemeldet.anzeigename }})
+            </button>
+          } @else {
+            <a [routerLink]="anmeldeRoute" class="btn btn-primary btn-sm w-full">Anmelden</a>
+          }
+        </li>
       </ul>
     </nav>
   </div>

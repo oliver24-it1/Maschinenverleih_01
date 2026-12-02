@@ -11,6 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, skip } from 'rxjs';
 
+import { AuthService } from './core/auth/auth.service';
 import { SiteFooter } from './core/layout/site-footer/site-footer';
 import { SiteHeader } from './core/layout/site-header/site-header';
 
@@ -24,6 +25,7 @@ export class App {
   private readonly hauptbereich = viewChild.required<ElementRef<HTMLElement>>('hauptbereich');
 
   constructor() {
+    inject(AuthService).pruefeSitzung().subscribe();
     // Nach einem Seitenwechsel den Fokus auf die neue Hauptüberschrift setzen,
     // damit Screenreader- und Tastaturnutzer nicht im Menü „hängen bleiben“.
     inject(Router)

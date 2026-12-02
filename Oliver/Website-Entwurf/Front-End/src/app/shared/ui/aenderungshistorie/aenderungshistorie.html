@@ -1,0 +1,53 @@
+<section class="card p-6" aria-labelledby="historie-titel">
+  <h2 id="historie-titel" class="flex items-center gap-2 text-lg font-bold">
+    <svg lucideHistory [size]="20" class="text-petrol-200" />Änderungshistorie
+  </h2>
+  <p class="mt-1 text-sm text-chalk-muted">
+    Automatisch von der Datenbank protokolliert, nicht veränderbar.
+  </p>
+  @if (eintraege().length) {
+    <ol class="mt-5 space-y-4">
+      @for (eintrag of eintraege(); track eintrag.id) {
+        <li
+          class="border-l-2 pl-4"
+          [class.border-petrol-400]="eintrag.aktion === 'insert'"
+          [class.border-orange-500]="eintrag.aktion === 'update'"
+          [class.border-danger]="eintrag.aktion === 'delete'"
+        >
+          <p class="text-sm">
+            <strong
+              >{{ tabellenText(eintrag.tabellenname) }} {{ aktionText[eintrag.aktion] }}</strong
+            >
+            <span class="text-chalk-muted">
+              · {{ formatiereZeitpunkt(eintrag.zeitpunkt) }} · {{ eintrag.akteur }} ·
+              {{ quellenText(eintrag.quelle) }}</span
+            >
+          </p>
+          @if (eintrag.aktion === 'update') {
+            <ul class="mt-1.5 space-y-0.5 text-sm">
+              @for (wert of geaenderteWerte(eintrag); track wert.feld) {
+                <li>
+                  <span class="text-chalk-muted">{{ wert.feld }}: </span>
+                  <del class="text-danger/90">{{ wert.alt }}</del> →
+                  <ins class="text-success no-underline">{{ wert.neu }}</ins>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="mt-1 text-sm text-chalk-muted [overflow-wrap:anywhere]">
+              @for (
+                wert of geaenderteWerte(eintrag).slice(0, maxFelderNeuanlage);
+                track wert.feld;
+                let isLetzter = $last
+              ) {
+                {{ wert.feld }}: {{ aktuellerWert(eintrag, wert) }}{{ isLetzter ? '' : ' · ' }}
+              }
+            </p>
+          }
+        </li>
+      }
+    </ol>
+  } @else {
+    <p class="mt-5 text-chalk-muted">Noch keine Einträge.</p>
+  }
+</section>

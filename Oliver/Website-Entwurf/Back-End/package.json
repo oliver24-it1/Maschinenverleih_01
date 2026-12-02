@@ -1,0 +1,23 @@
+{
+  "name": "kettenhof-back-end",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "dev": "node --watch src/server.ts",
+    "benutzer": "node scripts/benutzer.ts",
+    "sql": "node scripts/sql.ts",
+    "typpruefung": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "typescript": "5.9.3"
+  }
+}

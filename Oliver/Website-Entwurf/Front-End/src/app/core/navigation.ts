@@ -6,10 +6,12 @@ export interface NavEintrag {
 
 export const HAUPTNAVIGATION: readonly NavEintrag[] = [
   { bezeichnung: 'Home', pfad: '/' },
-  { bezeichnung: 'Stammdaten einpflegen', pfad: '/stammdaten' },
+  { bezeichnung: 'Import', pfad: '/stammdaten' },
+  { bezeichnung: 'Kunden', pfad: '/kunden' },
+  { bezeichnung: 'Maschinen', pfad: '/maschinen' },
+  { bezeichnung: 'Protokoll', pfad: '/protokoll' },
   { bezeichnung: 'Reservierung' },
   { bezeichnung: 'Verleih' },
-  { bezeichnung: 'Material' },
 ];
 
 export const SLOGAN = 'Leih an Rhein und Ruhr, rund um die Uhr';

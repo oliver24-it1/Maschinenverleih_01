@@ -1,0 +1,410 @@
+<section class="container-page py-14">
+  <a routerLink="/kunden" class="btn btn-ghost btn-sm -ml-3"
+    ><svg lucideArrowLeft [size]="16" />Zur Kundenliste</a
+  >
+  <div class="mt-6">
+    <p class="eyebrow">Kunde {{ isNeu ? 'anlegen' : 'bearbeiten' }}</p>
+    <h1 class="mt-4 text-4xl font-black">
+      @if (isNeu) {
+        Neuer Kunde
+      } @else if (store.kunde(); as kunde) {
+        {{ kunde.kundennummer }} – {{ kundenname(kunde) }}
+      } @else {
+        Kunde
+      }
+    </h1>
+    @if (isNeu) {
+      <p class="mt-3 text-chalk-muted">
+        Die Kundennummer wird beim Speichern automatisch vergeben.
+      </p>
+    }
+  </div>
+
+  @if (store.isLaedt()) {
+    <p class="mt-10 text-chalk-muted" role="status">Lädt …</p>
+  } @else {
+    <div class="mt-10 grid gap-10 xl:grid-cols-12">
+      <form
+        class="space-y-8 xl:col-span-8"
+        [formGroup]="formular"
+        (ngSubmit)="speichern()"
+        novalidate
+        aria-describedby="pflicht-hinweis"
+      >
+        <p id="pflicht-hinweis" class="text-sm text-chalk-muted">
+          Pflichtfelder sind mit <span aria-hidden="true">*</span
+          ><span class="sr-only">Stern</span> markiert.
+        </p>
+
+        <div #fehlerBox tabindex="-1" class="empty:hidden focus:outline-none" role="alert">
+          @if (store.fehler.hasFehler()) {
+            <div class="card border-danger/60 p-5">
+              <p class="flex gap-2 font-bold text-danger">
+                <svg lucideCircleAlert [size]="20" class="mt-0.5 shrink-0" />{{
+                  store.fehler.meldung()
+                }}
+              </p>
+              @if (store.fehler.feldfehler().length) {
+                <ul class="mt-3 list-disc space-y-1 pl-10 text-sm">
+                  @for (fehler of store.fehler.feldfehler(); track fehler.feld) {
+                    <li>
+                      <a class="underline" [href]="'#' + feldId(fehler.feld)">{{
+                        fehler.meldung
+                      }}</a>
+                    </li>
+                  }
+                </ul>
+              }
+              @if (store.dublettenTreffer().length) {
+                <ul class="mt-3 space-y-1 text-sm">
+                  @for (treffer of store.dublettenTreffer(); track treffer.id) {
+                    <li>
+                      <a class="text-orange-400 underline" [routerLink]="['/kunden', treffer.id]"
+                        >{{ treffer.kundennummer }} {{ treffer.name }}</a
+                      >
+                      – {{ treffer.grund }}
+                    </li>
+                  }
+                </ul>
+                <button type="button" class="btn btn-outline btn-sm mt-4" (click)="speichern(true)">
+                  Trotzdem als neuen Kunden anlegen
+                </button>
+              }
+              @if (
+                store.fehler.feldfehler().length === 0 &&
+                store.dublettenTreffer().length === 0 &&
+                !isNeu
+              ) {
+                <button type="button" class="btn btn-ghost btn-sm mt-3" (click)="ladeKunde()">
+                  Aktuellen Stand laden
+                </button>
+              }
+            </div>
+          }
+        </div>
+        @if (store.erfolgsmeldung()) {
+          <p class="card flex gap-2 border-petrol-400 p-4 text-success" role="status">
+            <svg lucideCircleCheck [size]="20" class="shrink-0" />{{ store.erfolgsmeldung() }}
+          </p>
+        }
+
+        <fieldset class="card p-6">
+          <legend class="px-2 text-lg font-bold">Stammdaten</legend>
+          <div class="grid gap-5 md:grid-cols-2">
+            <fieldset class="md:col-span-2">
+              <legend class="field-label">Kundentyp <span aria-hidden="true">*</span></legend>
+              <div class="segment">
+                <label class="segment-option"
+                  ><input
+                    type="radio"
+                    class="sr-only"
+                    formControlName="kundentyp"
+                    value="unternehmen"
+                  /><span>Unternehmen</span></label
+                >
+                <label class="segment-option"
+                  ><input
+                    type="radio"
+                    class="sr-only"
+                    formControlName="kundentyp"
+                    value="privat"
+                  /><span>Privat</span></label
+                >
+              </div>
+            </fieldset>
+
+            @if (isUnternehmen()) {
+              <div class="md:col-span-2">
+                <label [for]="feldId('firmenname')" class="field-label"
+                  >Firmenname <span aria-hidden="true">*</span></label
+                >
+                <input
+                  [id]="feldId('firmenname')"
+                  class="input"
+                  formControlName="firmenname"
+                  [attr.maxlength]="maxLaenge.firmenname"
+                  required
+                  autocomplete="organization"
+                  [attr.aria-invalid]="store.fehler.zuFeld('firmenname') ? true : null"
+                  [attr.aria-describedby]="
+                    store.fehler.zuFeld('firmenname') ? feldId('firmenname') + '-fehler' : null
+                  "
+                />
+                @if (store.fehler.zuFeld('firmenname'); as meldung) {
+                  <p [id]="feldId('firmenname') + '-fehler'" class="mt-1 text-sm text-danger">
+                    {{ meldung }}
+                  </p>
+                }
+              </div>
+            }
+            <div>
+              <label [for]="feldId('vorname')" class="field-label">{{
+                isUnternehmen() ? 'Vorname Ansprechpartner' : 'Vorname'
+              }}</label>
+              <input
+                [id]="feldId('vorname')"
+                class="input"
+                formControlName="vorname"
+                [attr.maxlength]="maxLaenge.vorname"
+                autocomplete="given-name"
+              />
+            </div>
+            <div>
+              <label [for]="feldId('nachname')" class="field-label"
+                >{{ isUnternehmen() ? 'Nachname Ansprechpartner' : 'Nachname' }}
+                @if (!isUnternehmen()) {
+                  <span aria-hidden="true">*</span>
+                }
+              </label>
+              <input
+                [id]="feldId('nachname')"
+                class="input"
+                formControlName="nachname"
+                [attr.maxlength]="maxLaenge.nachname"
+                autocomplete="family-name"
+                [required]="!isUnternehmen()"
+                [attr.aria-invalid]="store.fehler.zuFeld('nachname') ? true : null"
+                [attr.aria-describedby]="
+                  store.fehler.zuFeld('nachname') ? feldId('nachname') + '-fehler' : null
+                "
+              />
+              @if (store.fehler.zuFeld('nachname'); as meldung) {
+                <p [id]="feldId('nachname') + '-fehler'" class="mt-1 text-sm text-danger">
+                  {{ meldung }}
+                </p>
+              }
+            </div>
+            @if (isUnternehmen()) {
+              <div>
+                <label [for]="feldId('ustIdnr')" class="field-label">USt-IdNr.</label>
+                <input
+                  [id]="feldId('ustIdnr')"
+                  class="input"
+                  formControlName="ustIdnr"
+                  [attr.maxlength]="maxLaenge.ustIdnr"
+                  placeholder="DE123456789"
+                  [attr.aria-invalid]="store.fehler.zuFeld('ustIdnr') ? true : null"
+                />
+                @if (store.fehler.zuFeld('ustIdnr'); as meldung) {
+                  <p class="mt-1 text-sm text-danger">{{ meldung }}</p>
+                }
+              </div>
+            }
+            <div>
+              <label [for]="feldId('kundeSeit')" class="field-label">Kunde seit</label>
+              <input
+                [id]="feldId('kundeSeit')"
+                type="date"
+                class="input"
+                formControlName="kundeSeit"
+                [attr.aria-invalid]="store.fehler.zuFeld('kundeSeit') ? true : null"
+              />
+              @if (store.fehler.zuFeld('kundeSeit'); as meldung) {
+                <p class="mt-1 text-sm text-danger">{{ meldung }}</p>
+              }
+            </div>
+            <div>
+              <label [for]="feldId('status')" class="field-label">Status</label>
+              <select [id]="feldId('status')" class="input" formControlName="status">
+                @for (status of kundenstatus; track status[0]) {
+                  <option [value]="status[0]">{{ status[1] }}</option>
+                }
+              </select>
+            </div>
+            <div class="md:col-span-2">
+              <label [for]="feldId('beschreibung')" class="field-label"
+                >Beschreibung / Hinweis</label
+              >
+              <textarea
+                [id]="feldId('beschreibung')"
+                class="input min-h-20"
+                formControlName="beschreibung"
+                [attr.maxlength]="maxLaenge.beschreibung"
+                rows="2"
+              ></textarea>
+              @if (store.fehler.zuFeld('beschreibung'); as meldung) {
+                <p class="mt-1 text-sm text-danger">{{ meldung }}</p>
+              }
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="card p-6" formGroupName="anschrift">
+          <legend class="px-2 text-lg font-bold">
+            Rechnungsanschrift <span aria-hidden="true">*</span>
+          </legend>
+          <div class="grid gap-5 md:grid-cols-6">
+            @for (feld of anschriftFelder; track feld.name) {
+              <div [class]="feld.spaltenklasse">
+                <label [for]="feldId('anschrift.' + feld.name)" class="field-label"
+                  >{{ feld.beschriftung }}
+                  @if (feld.isPflicht) {
+                    <span aria-hidden="true">*</span>
+                  }
+                </label>
+                <input
+                  [id]="feldId('anschrift.' + feld.name)"
+                  class="input"
+                  [formControlName]="feld.name"
+                  [attr.maxlength]="feld.maxLaenge"
+                  [attr.autocomplete]="feld.autocomplete"
+                  [attr.inputmode]="feld.name === 'plz' ? 'numeric' : null"
+                  [required]="feld.isPflicht"
+                  [attr.aria-invalid]="store.fehler.zuFeld('anschrift.' + feld.name) ? true : null"
+                  [attr.aria-describedby]="
+                    store.fehler.zuFeld('anschrift.' + feld.name)
+                      ? feldId('anschrift.' + feld.name) + '-fehler'
+                      : null
+                  "
+                />
+                @if (store.fehler.zuFeld('anschrift.' + feld.name); as meldung) {
+                  <p
+                    [id]="feldId('anschrift.' + feld.name) + '-fehler'"
+                    class="mt-1 text-sm text-danger"
+                  >
+                    {{ meldung }}
+                  </p>
+                }
+              </div>
+            }
+          </div>
+          @if (store.fehler.zuFeld('anschrift'); as meldung) {
+            <p class="mt-3 text-sm text-danger">{{ meldung }}</p>
+          }
+          @if (!isNeu) {
+            <p class="mt-4 text-sm text-chalk-muted">
+              Eine geänderte Anschrift wird als neue Adresse gespeichert; die alte bleibt für
+              bestehende Belege erhalten.
+            </p>
+          }
+        </fieldset>
+
+        <fieldset class="card p-6">
+          <legend class="px-2 text-lg font-bold">Kontakt</legend>
+          <p class="text-sm text-chalk-muted">
+            Mindestens eine E-Mail-Adresse oder Telefonnummer ist Pflicht.
+          </p>
+          @if (store.fehler.zuFeld('emails'); as meldung) {
+            <p [id]="feldId('emails')" class="mt-2 text-sm text-danger">{{ meldung }}</p>
+          }
+
+          <div class="mt-5 space-y-3" formArrayName="emails">
+            @for (email of emails.controls; track email; let index = $index) {
+              <div class="flex items-end gap-3">
+                <div class="flex-1">
+                  <label [for]="feldId('emails.' + index)" class="field-label"
+                    >E-Mail {{ index + 1 }}</label
+                  >
+                  <input
+                    [id]="feldId('emails.' + index)"
+                    type="email"
+                    class="input"
+                    [formControlName]="index"
+                    [attr.maxlength]="maxLaenge.email"
+                    autocomplete="email"
+                    [attr.aria-invalid]="store.fehler.zuFeld('emails.' + index) ? true : null"
+                  />
+                  @if (store.fehler.zuFeld('emails.' + index); as meldung) {
+                    <p class="mt-1 text-sm text-danger">{{ meldung }}</p>
+                  }
+                </div>
+                @if (emails.length > 1) {
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-sm"
+                    (click)="emails.removeAt(index)"
+                    [attr.aria-label]="'E-Mail ' + (index + 1) + ' entfernen'"
+                  >
+                    <svg lucideTrash2 [size]="16" />
+                  </button>
+                }
+              </div>
+            }
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm mt-3" (click)="emailHinzufuegen()">
+            <svg lucidePlus [size]="16" />Weitere E-Mail
+          </button>
+
+          <div class="mt-6 space-y-3" formArrayName="telefone">
+            @if (store.fehler.zuFeld('telefone'); as meldung) {
+              <p class="text-sm text-danger">{{ meldung }}</p>
+            }
+            @for (telefon of telefone.controls; track telefon; let index = $index) {
+              <div class="flex flex-wrap items-end gap-3" [formGroupName]="index">
+                <div class="min-w-48 flex-1">
+                  <label [for]="feldId('telefone.' + index)" class="field-label"
+                    >Telefon {{ index + 1 }}</label
+                  >
+                  <input
+                    [id]="feldId('telefone.' + index)"
+                    type="tel"
+                    class="input"
+                    formControlName="telefon"
+                    [attr.maxlength]="maxLaenge.telefon"
+                    autocomplete="tel"
+                    placeholder="z. B. 02191 123456"
+                    [attr.aria-invalid]="store.fehler.zuFeld('telefone.' + index) ? true : null"
+                  />
+                  @if (store.fehler.zuFeld('telefone.' + index); as meldung) {
+                    <p class="mt-1 text-sm text-danger">{{ meldung }}</p>
+                  }
+                </div>
+                <div>
+                  <label [for]="feldId('telefone.' + index) + '-art'" class="field-label"
+                    >Art</label
+                  >
+                  <select
+                    [id]="feldId('telefone.' + index) + '-art'"
+                    class="input"
+                    formControlName="art"
+                  >
+                    @for (art of telefonarten; track art[0]) {
+                      <option [value]="art[0]">{{ art[1] }}</option>
+                    }
+                  </select>
+                </div>
+                @if (telefone.length > 1) {
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-sm"
+                    (click)="telefone.removeAt(index)"
+                    [attr.aria-label]="'Telefon ' + (index + 1) + ' entfernen'"
+                  >
+                    <svg lucideTrash2 [size]="16" />
+                  </button>
+                }
+              </div>
+            }
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm mt-3" (click)="telefonHinzufuegen()">
+            <svg lucidePlus [size]="16" />Weitere Telefonnummer
+          </button>
+        </fieldset>
+
+        <div class="flex flex-wrap gap-3">
+          <button
+            type="submit"
+            class="btn btn-primary btn-shimmer"
+            [disabled]="store.isSpeichert()"
+          >
+            <svg lucideSave [size]="18" />
+            @if (store.isSpeichert()) {
+              Speichert …
+            } @else if (isNeu) {
+              Kunde anlegen
+            } @else {
+              Änderungen speichern
+            }
+          </button>
+          <a routerLink="/kunden" class="btn btn-ghost">Abbrechen</a>
+        </div>
+      </form>
+
+      @if (!isNeu) {
+        <aside class="xl:col-span-4">
+          <app-aenderungshistorie [eintraege]="store.historie()" />
+        </aside>
+      }
+    </div>
+  }
+</section>

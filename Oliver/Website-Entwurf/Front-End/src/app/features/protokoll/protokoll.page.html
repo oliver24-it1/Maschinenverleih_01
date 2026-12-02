@@ -1,0 +1,287 @@
+<section class="container-page py-14">
+  <p class="eyebrow">Nachvollziehbarkeit</p>
+  <h1 class="mt-4 text-4xl font-black">Protokoll</h1>
+  <p class="mt-3 max-w-3xl text-chalk-muted">
+    Importläufe mit allen erkannten Fehlern und Warnungen sowie der Audit-Trail: Jede Änderung an
+    Kunden- und Maschinendaten wird von der Datenbank selbst mitgeschrieben – mit Zeitpunkt, Person,
+    Quelle und altem/neuem Wert. Einträge können nicht geändert oder gelöscht werden.
+  </p>
+
+  <div class="segment mt-8" role="tablist" aria-label="Ansicht">
+    <button
+      type="button"
+      role="tab"
+      class="segment-option"
+      [attr.aria-selected]="ansicht() === 'importe'"
+      (click)="ansicht.set('importe')"
+    >
+      <span
+        [class.!bg-orange-500]="ansicht() === 'importe'"
+        [class.!text-ink-900]="ansicht() === 'importe'"
+        >Importläufe</span
+      >
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="segment-option"
+      [attr.aria-selected]="ansicht() === 'audit'"
+      (click)="ansicht.set('audit')"
+    >
+      <span
+        [class.!bg-orange-500]="ansicht() === 'audit'"
+        [class.!text-ink-900]="ansicht() === 'audit'"
+        >Audit-Trail</span
+      >
+    </button>
+  </div>
+
+  @if (ansicht() === 'importe') {
+    @if (importlaeufe.fehlermeldung()) {
+      <p class="mt-6 text-danger" role="alert">{{ importlaeufe.fehlermeldung() }}</p>
+    }
+    <div class="mt-8 grid gap-8 xl:grid-cols-12" role="tabpanel">
+      <nav class="xl:col-span-4" aria-label="Importläufe">
+        @if (importlaeufe.importlaeufe().length) {
+          <ul class="space-y-2">
+            @for (lauf of importlaeufe.importlaeufe(); track lauf.id) {
+              <li>
+                <button
+                  type="button"
+                  class="card card-interactive w-full p-4 text-left"
+                  [class.!border-orange-500]="importlaeufe.ausgewaehlterLauf()?.id === lauf.id"
+                  [attr.aria-current]="
+                    importlaeufe.ausgewaehlterLauf()?.id === lauf.id ? 'true' : null
+                  "
+                  (click)="importlaeufe.waehleLauf(lauf.id)"
+                >
+                  <span class="block font-bold"
+                    >#{{ lauf.id }} · {{ importartText[lauf.art] }}</span
+                  >
+                  <span class="block text-sm text-chalk-muted"
+                    >{{ formatiereZeitpunkt(lauf.zeitpunkt) }} · {{ lauf.gestartetVon }}</span
+                  >
+                  <span class="mt-1 block text-sm"
+                    >{{ lauf.anzahlNeu }} übernommen · {{ lauf.anzahlFehler }} Fehler ·
+                    {{ lauf.anzahlDubletten }} Dubletten ·
+                    {{ lauf.anzahlVorhanden }} vorhanden</span
+                  >
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="text-chalk-muted">
+            Noch keine Importe.
+            <a routerLink="/stammdaten" class="text-orange-400 underline">Jetzt importieren</a>
+          </p>
+        }
+      </nav>
+
+      @if (importlaeufe.ausgewaehlterLauf(); as lauf) {
+        <section class="xl:col-span-8" aria-labelledby="lauf-titel">
+          <div class="flex flex-col justify-between gap-3 md:flex-row md:items-start">
+            <div>
+              <h2 id="lauf-titel" class="text-2xl font-bold break-all">
+                Importlauf #{{ lauf.id }}: {{ lauf.dateiname }}
+              </h2>
+              <p class="mt-1 text-sm text-chalk-muted">
+                Blatt „{{ lauf.tabellenblatt }}“ · {{ lauf.anzahlZeilen }} Zeilen ·
+                {{ formatiereZeitpunkt(lauf.zeitpunkt) }} · {{ lauf.gestartetVon }}
+              </p>
+              <p class="mt-1 text-xs break-all text-chalk-muted">
+                SHA-256 des Inhalts: {{ lauf.inhaltSha256 }}
+              </p>
+            </div>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm shrink-0"
+              (click)="ladeLaufHerunter(lauf)"
+            >
+              <svg lucideDownload [size]="16" />CSV
+            </button>
+          </div>
+
+          @if (lauf.protokoll?.hinweise?.length) {
+            <ul class="card mt-5 space-y-1 p-4 text-sm">
+              @for (hinweis of lauf.protokoll?.hinweise; track $index) {
+                <li>{{ hinweis }}</li>
+              }
+            </ul>
+          }
+
+          <fieldset class="mt-6">
+            <legend class="field-label">Zeilen anzeigen</legend>
+            <div class="segment">
+              @for (option of zeilenfilterOptionen; track option.wert) {
+                <label class="segment-option">
+                  <input
+                    type="radio"
+                    name="lauf-filter"
+                    class="sr-only"
+                    [checked]="importlaeufe.zeilenFilter() === option.wert"
+                    (change)="importlaeufe.zeilenFilter.set(option.wert)"
+                  />
+                  <span>{{ option.text }}</span>
+                </label>
+              }
+            </div>
+          </fieldset>
+
+          <div
+            class="mt-4 max-h-[70vh] overflow-auto rounded-[var(--radius-edge)] border border-ink-600"
+            role="region"
+            tabindex="0"
+            aria-label="Protokollzeilen"
+          >
+            <table class="daten-tabelle">
+              <thead>
+                <tr>
+                  <th scope="col" class="px-4 py-3">Zeile</th>
+                  <th scope="col" class="px-4 py-3">Status</th>
+                  <th scope="col" class="px-4 py-3">Datensatz</th>
+                  <th scope="col" class="px-4 py-3">Meldungen</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (zeile of importlaeufe.gefilterteZeilen(); track zeile.zeile) {
+                  <tr>
+                    <td class="tabular-nums text-chalk-muted">{{ zeile.zeile }}</td>
+                    <td class="min-w-40">
+                      <app-zeilen-status [status]="zeile.status" />
+                      @if (zeile.uebernommen) {
+                        <span class="mt-1 block text-xs text-success">übernommen</span>
+                      }
+                    </td>
+                    <td class="min-w-48">
+                      <strong>{{ zeile.schluessel ?? '–' }}</strong>
+                      <span class="block text-sm text-chalk-muted">{{
+                        zeile.anzeige['name'] || zeile.anzeige['typ']
+                      }}</span>
+                    </td>
+                    <td class="min-w-80"><app-meldungen-liste [meldungen]="zeile.meldungen" /></td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="4" class="!py-8 text-center text-chalk-muted">
+                      Keine Zeilen mit diesem Status.
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    </div>
+  } @else {
+    <div class="mt-8" role="tabpanel">
+      <div class="flex flex-wrap gap-4">
+        <div>
+          <label for="audit-tabelle" class="field-label">Tabelle</label>
+          <select
+            #tabellenAuswahl
+            id="audit-tabelle"
+            class="input"
+            (change)="auditListe.setzeFilter('tabelle', tabellenAuswahl.value)"
+          >
+            <option value="">Alle</option>
+            @for (tabelle of auditTabellen; track tabelle) {
+              <option [value]="tabelle" [selected]="tabelle === auditListe.filter().tabelle">
+                {{ tabellenText(tabelle) }}
+              </option>
+            }
+          </select>
+        </div>
+        <div>
+          <label for="audit-quelle" class="field-label">Quelle</label>
+          <select
+            #quellenAuswahl
+            id="audit-quelle"
+            class="input"
+            (change)="auditListe.setzeFilter('quelle', quellenAuswahl.value)"
+          >
+            <option value="">Alle</option>
+            @for (quelle of aenderungsquellen; track quelle[0]) {
+              <option [value]="quelle[0]" [selected]="quelle[0] === auditListe.filter().quelle">
+                {{ quelle[1] }}
+              </option>
+            }
+          </select>
+        </div>
+      </div>
+      <p class="mt-4 text-sm text-chalk-muted" aria-live="polite">
+        @if (auditListe.fehlermeldung()) {
+          <span class="text-danger" role="alert">{{ auditListe.fehlermeldung() }}</span>
+        } @else {
+          {{ auditListe.gesamt() }} Einträge
+        }
+      </p>
+      <div
+        class="mt-2 overflow-auto rounded-[var(--radius-edge)] border border-ink-600"
+        role="region"
+        tabindex="0"
+        aria-label="Audit-Trail"
+      >
+        <table class="daten-tabelle">
+          <thead>
+            <tr>
+              @for (titel of auditTabellenkopf; track titel) {
+                <th scope="col" class="px-4 py-3">{{ titel }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (eintrag of auditListe.eintraege(); track eintrag.id) {
+              <tr>
+                <td class="whitespace-nowrap">{{ formatiereZeitpunkt(eintrag.zeitpunkt) }}</td>
+                <td>{{ eintrag.akteur }}</td>
+                <td>{{ auditQuelle(eintrag) }}</td>
+                <td>
+                  {{ tabellenText(eintrag.tabellenname) }}
+                  <span class="text-xs text-chalk-muted">#{{ eintrag.datensatzId }}</span>
+                </td>
+                <td>{{ aktionText[eintrag.aktion] }}</td>
+                <td class="min-w-96 text-sm [overflow-wrap:anywhere] text-chalk-muted">
+                  {{ kurzfassung(eintrag) }}
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td
+                  [attr.colspan]="auditTabellenkopf.length"
+                  class="!py-8 text-center text-chalk-muted"
+                >
+                  {{ auditListe.isLaedt() ? 'Lädt …' : 'Keine Einträge.' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (auditListe.hasVorherigeSeite() || auditListe.hasNaechsteSeite()) {
+        <nav class="mt-4 flex items-center justify-end gap-2" aria-label="Seiten des Audit-Trails">
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            [disabled]="!auditListe.hasVorherigeSeite()"
+            (click)="auditListe.zeigeVorherigeSeite()"
+          >
+            <svg lucideChevronLeft [size]="16" />Zurück
+          </button>
+          <span class="px-2 text-sm tabular-nums"
+            >Seite {{ auditListe.seitennummer() }} / {{ auditListe.seitenAnzahl() }}</span
+          >
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            [disabled]="!auditListe.hasNaechsteSeite()"
+            (click)="auditListe.zeigeNaechsteSeite()"
+          >
+            Weiter<svg lucideChevronRight [size]="16" />
+          </button>
+        </nav>
+      }
+    </div>
+  }
+</section>

@@ -1,0 +1,73 @@
+<section class="container-page grid gap-12 py-16 md:py-24 lg:grid-cols-12">
+  <div class="lg:col-span-5">
+    <p class="eyebrow">Verwaltung</p>
+    <h1 class="mt-5 text-4xl font-black md:text-5xl">Anmelden</h1>
+    <p class="mt-5 max-w-md text-lg text-chalk-muted">
+      Import, Kunden- und Maschinenstammdaten sind nur für Mitarbeiterinnen und Mitarbeiter des
+      Verleihs zugänglich.
+    </p>
+    <p class="mt-6 flex max-w-md gap-3 text-sm text-chalk-muted">
+      <svg lucideLock [size]="18" class="mt-0.5 shrink-0 text-petrol-200" />
+      <span
+        >Nach 30 Minuten ohne Aktivität werden Sie automatisch abgemeldet. Nach fünf Fehlversuchen
+        wird das Konto für 15 Minuten gesperrt.</span
+      >
+    </p>
+  </div>
+
+  <form
+    class="card p-7 md:p-9 lg:col-span-5 lg:col-start-8"
+    [formGroup]="formular"
+    (ngSubmit)="anmelden()"
+    novalidate
+  >
+    @if (isSitzungAbgelaufen) {
+      <p class="mb-6 text-sm text-warning" role="status">
+        Ihre Sitzung ist abgelaufen. Bitte erneut anmelden.
+      </p>
+    }
+    <div>
+      <label for="benutzername" class="field-label">Benutzername</label>
+      <input
+        id="benutzername"
+        #erstesFeld
+        class="input"
+        formControlName="benutzername"
+        autocomplete="username"
+        autocapitalize="none"
+        spellcheck="false"
+        required
+        [attr.aria-invalid]="isUngueltig('benutzername')"
+      />
+    </div>
+    <div class="mt-5">
+      <label for="passwort" class="field-label">Passwort</label>
+      <input
+        id="passwort"
+        type="password"
+        class="input"
+        formControlName="passwort"
+        autocomplete="current-password"
+        required
+        [attr.aria-invalid]="isUngueltig('passwort')"
+      />
+    </div>
+
+    <div role="alert" class="empty:hidden">
+      @if (fehlermeldung()) {
+        <p class="mt-6 flex gap-2 text-danger">
+          <svg lucideCircleAlert [size]="18" class="mt-1 shrink-0" />{{ fehlermeldung() }}
+        </p>
+      }
+    </div>
+
+    <button
+      type="submit"
+      class="btn btn-primary btn-shimmer mt-8 w-full"
+      [disabled]="isAnmeldungAktiv()"
+    >
+      <svg lucideLogIn [size]="18" />
+      {{ isAnmeldungAktiv() ? 'Anmeldung läuft …' : 'Anmelden' }}
+    </button>
+  </form>
+</section>

@@ -1,0 +1,447 @@
+<section class="container-page py-14">
+  <a routerLink="/maschinen" class="btn btn-ghost btn-sm -ml-3"
+    ><svg lucideArrowLeft [size]="16" />Zur Maschinenliste</a
+  >
+  <div class="mt-6">
+    <p class="eyebrow">Maschine {{ isNeu ? 'anlegen' : 'bearbeiten' }}</p>
+    <h1 class="mt-4 text-4xl font-black">
+      @if (isNeu) {
+        Neue Maschine
+      } @else if (store.maschine(); as maschine) {
+        {{ maschine.inventarnummer }} – {{ maschine.modell.bezeichnung }}
+      } @else {
+        Maschine
+      }
+    </h1>
+    @if (store.maschine(); as maschine) {
+      <p class="mt-3 text-chalk-muted">
+        {{ maschine.modell.hersteller }} {{ maschine.modell.herstellermodellnummer }} · Wartung
+        {{ intervallText(maschine.modell.wartungsintervallMonate) }}
+      </p>
+    }
+  </div>
+
+  @if (store.isLaedt()) {
+    <p class="mt-10 text-chalk-muted" role="status">Lädt …</p>
+  } @else {
+    <div class="mt-10 grid gap-10 xl:grid-cols-12">
+      <form
+        class="space-y-8 xl:col-span-7"
+        [formGroup]="formular"
+        (ngSubmit)="speichern()"
+        novalidate
+      >
+        <p class="text-sm text-chalk-muted">
+          Pflichtfelder sind mit <span aria-hidden="true">*</span
+          ><span class="sr-only">Stern</span> markiert.
+        </p>
+
+        <div #fehlerBox tabindex="-1" class="empty:hidden focus:outline-none" role="alert">
+          @if (store.fehler.hasFehler()) {
+            <div class="card border-danger/60 p-5">
+              <p class="flex gap-2 font-bold text-danger">
+                <svg lucideCircleAlert [size]="20" class="mt-0.5 shrink-0" />{{
+                  store.fehler.meldung()
+                }}
+              </p>
+              @if (store.fehler.feldfehler().length) {
+                <ul class="mt-3 list-disc space-y-1 pl-10 text-sm">
+                  @for (fehler of store.fehler.feldfehler(); track fehler.feld) {
+                    <li>
+                      <a class="underline" [href]="'#' + feldId(fehler.feld)">{{
+                        fehler.meldung
+                      }}</a>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          }
+        </div>
+        @if (store.erfolgsmeldung()) {
+          <p class="card flex gap-2 border-petrol-400 p-4 text-success" role="status">
+            <svg lucideCircleCheck [size]="20" class="shrink-0" />{{ store.erfolgsmeldung() }}
+          </p>
+        }
+
+        <fieldset class="card p-6">
+          <legend class="px-2 text-lg font-bold">Typ und Modell</legend>
+          <div class="grid gap-5 md:grid-cols-2">
+            <div>
+              <label [for]="feldId('inventarnummer')" class="field-label"
+                >Inventarnummer
+                @if (!isNeu) {
+                  <span aria-hidden="true">*</span>
+                }
+              </label>
+              <input
+                [id]="feldId('inventarnummer')"
+                class="input uppercase"
+                formControlName="inventarnummer"
+                [attr.maxlength]="grenzen.inventarnummerLaenge"
+                placeholder="M-036"
+                aria-describedby="inventarnummer-hinweis"
+                [attr.aria-invalid]="store.fehler.zuFeld('inventarnummer') ? true : null"
+              />
+              <p id="inventarnummer-hinweis" class="mt-1 text-xs text-chalk-muted">
+                Format M-001.
+                @if (isNeu) {
+                  Leer lassen = nächste freie Nummer.
+                }
+              </p>
+              @if (store.fehler.zuFeld('inventarnummer'); as meldung) {
+                <p class="mt-1 text-sm text-danger">{{ meldung }}</p>
+              }
+            </div>
+            <div>
+              <label [for]="feldId('modellId')" class="field-label"
+                >Modell <span aria-hidden="true">*</span></label
+              >
+              <select
+                [id]="feldId('modellId')"
+                class="input"
+                formControlName="modellAuswahl"
+                required
+                [attr.aria-invalid]="store.fehler.zuFeld('modellId') ? true : null"
+              >
+                <option value="" disabled>Bitte wählen …</option>
+                @for (modell of store.modelle(); track modell.id) {
+                  <option [value]="modell.id">
+                    {{ modell.bezeichnung }} – {{ modell.hersteller }}
+                    {{ modell.herstellermodellnummer }}
+                  </option>
+                }
+                <option [value]="neuesModellAuswahl">+ Neues Modell anlegen</option>
+              </select>
+              @if (store.fehler.zuFeld('modellId'); as meldung) {
+                <p class="mt-1 text-sm text-danger">{{ meldung }}</p>
+              }
+            </div>
+          </div>
+
+          @if (isNeuesModellGewaehlt()) {
+            <div
+              class="mt-6 grid gap-5 border-t border-ink-600 pt-6 md:grid-cols-2"
+              formGroupName="neuesModell"
+            >
+              @for (feld of neuesModellFelder; track feld.name) {
+                <div>
+                  <label [for]="feldId('neuesModell.' + feld.name)" class="field-label"
+                    >{{ feld.beschriftung }} <span aria-hidden="true">*</span></label
+                  >
+                  <input
+                    [id]="feldId('neuesModell.' + feld.name)"
+                    class="input"
+                    [formControlName]="feld.name"
+                    [attr.maxlength]="feld.maxLaenge"
+                    [placeholder]="feld.platzhalter"
+                    required
+                    [attr.aria-invalid]="
+                      store.fehler.zuFeld('neuesModell.' + feld.name) ? true : null
+                    "
+                  />
+                  @if (store.fehler.zuFeld('neuesModell.' + feld.name); as meldung) {
+                    <p class="mt-1 text-sm text-danger">{{ meldung }}</p>
+                  }
+                </div>
+              }
+              <div>
+                <label [for]="feldId('neuesModell.wartungsintervallMonate')" class="field-label"
+                  >Wartungsintervall (Monate) <span aria-hidden="true">*</span></label
+                >
+                <input
+                  [id]="feldId('neuesModell.wartungsintervallMonate')"
+                  type="number"
+                  [min]="grenzen.minWartungsintervall"
+                  [max]="grenzen.maxWartungsintervall"
+                  step="1"
+                  class="input"
+                  formControlName="wartungsintervallMonate"
+                  required
+                  [attr.aria-invalid]="
+                    store.fehler.zuFeld('neuesModell.wartungsintervallMonate') ? true : null
+                  "
+                />
+                @if (store.fehler.zuFeld('neuesModell.wartungsintervallMonate'); as meldung) {
+                  <p class="mt-1 text-sm text-danger">{{ meldung }}</p>
+                }
+              </div>
+            </div>
+          }
+        </fieldset>
+
+        <fieldset class="card p-6">
+          <legend class="px-2 text-lg font-bold">Stammdaten</legend>
+          <div class="grid gap-5 md:grid-cols-2">
+            <div>
+              <label [for]="feldId('baujahr')" class="field-label">Baujahr</label>
+              <input
+                [id]="feldId('baujahr')"
+                type="number"
+                [min]="grenzen.fruehestesBaujahr"
+                [max]="grenzen.spaetestesBaujahr"
+                step="1"
+                inputmode="numeric"
+                class="input"
+                formControlName="baujahr"
+                [attr.aria-invalid]="store.fehler.zuFeld('baujahr') ? true : null"
+              />
+              @if (store.fehler.zuFeld('baujahr'); as meldung) {
+                <p class="mt-1 text-sm text-danger">{{ meldung }}</p>
+              } @else if (steuerelemente.baujahr.value === null) {
+                <p class="mt-1 text-xs text-warning">
+                  Im Altsystem nicht erfasst – bitte nachpflegen.
+                </p>
+              }
+            </div>
+            <div>
+              <label [for]="feldId('seriennummer')" class="field-label">Seriennummer</label>
+              <input
+                [id]="feldId('seriennummer')"
+                class="input"
+                formControlName="seriennummer"
+                [attr.maxlength]="grenzen.seriennummerLaenge"
+                [attr.aria-invalid]="store.fehler.zuFeld('seriennummer') ? true : null"
+              />
+              @if (store.fehler.zuFeld('seriennummer'); as meldung) {
+                <p class="mt-1 text-sm text-danger">{{ meldung }}</p>
+              }
+            </div>
+            <div>
+              <label [for]="feldId('betriebsstunden')" class="field-label"
+                >Betriebsstunden <span aria-hidden="true">*</span></label
+              >
+              <input
+                [id]="feldId('betriebsstunden')"
+                inputmode="decimal"
+                class="input"
+                formControlName="betriebsstunden"
+                required
+                [attr.aria-invalid]="store.fehler.zuFeld('betriebsstunden') ? true : null"
+              />
+              @if (store.fehler.zuFeld('betriebsstunden'); as meldung) {
+                <p class="mt-1 text-sm text-danger">{{ meldung }}</p>
+              }
+              @if (isBetriebsstundenGesunken() && store.maschine(); as maschine) {
+                <label class="mt-2 flex items-start gap-2 text-sm text-warning">
+                  <input
+                    type="checkbox"
+                    class="mt-1 size-4 accent-orange-500"
+                    formControlName="betriebsstundenKorrektur"
+                  />
+                  Weniger als bisher ({{ formatiereZahl(maschine.betriebsstunden) }} h) – das ist
+                  eine bewusste Korrektur eines Erfassungsfehlers.
+                </label>
+              }
+            </div>
+            <div>
+              <label [for]="feldId('status')" class="field-label"
+                >Status <span aria-hidden="true">*</span></label
+              >
+              <select [id]="feldId('status')" class="input" formControlName="status">
+                @for (status of maschinenstatus; track status[0]) {
+                  <option [value]="status[0]">{{ status[1] }}</option>
+                }
+              </select>
+            </div>
+            @if (isAusgemustert()) {
+              <div>
+                <label [for]="feldId('ausgemustertAm')" class="field-label"
+                  >Ausgemustert am <span aria-hidden="true">*</span></label
+                >
+                <input
+                  [id]="feldId('ausgemustertAm')"
+                  type="date"
+                  class="input"
+                  formControlName="ausgemustertAm"
+                  required
+                  [attr.aria-invalid]="store.fehler.zuFeld('ausgemustertAm') ? true : null"
+                />
+                @if (store.fehler.zuFeld('ausgemustertAm'); as meldung) {
+                  <p class="mt-1 text-sm text-danger">{{ meldung }}</p>
+                }
+              </div>
+            }
+            <div>
+              <label [for]="feldId('anschaffungsdatum')" class="field-label"
+                >Anschaffungsdatum</label
+              >
+              <input
+                [id]="feldId('anschaffungsdatum')"
+                type="date"
+                class="input"
+                formControlName="anschaffungsdatum"
+                [attr.aria-invalid]="store.fehler.zuFeld('anschaffungsdatum') ? true : null"
+              />
+              @if (store.fehler.zuFeld('anschaffungsdatum'); as meldung) {
+                <p class="mt-1 text-sm text-danger">{{ meldung }}</p>
+              }
+            </div>
+            <div>
+              <label [for]="feldId('anschaffungspreisNetto')" class="field-label"
+                >Anschaffungspreis netto (€)</label
+              >
+              <input
+                [id]="feldId('anschaffungspreisNetto')"
+                inputmode="decimal"
+                class="input"
+                formControlName="anschaffungspreisNetto"
+                [attr.aria-invalid]="store.fehler.zuFeld('anschaffungspreisNetto') ? true : null"
+              />
+              @if (store.fehler.zuFeld('anschaffungspreisNetto'); as meldung) {
+                <p class="mt-1 text-sm text-danger">{{ meldung }}</p>
+              }
+            </div>
+            <div class="md:col-span-2">
+              <label [for]="feldId('notiz')" class="field-label">Notiz</label>
+              <textarea
+                [id]="feldId('notiz')"
+                class="input min-h-28"
+                formControlName="notiz"
+                [attr.maxlength]="grenzen.notizLaenge"
+                rows="4"
+              ></textarea>
+            </div>
+          </div>
+        </fieldset>
+
+        <div class="flex flex-wrap gap-3">
+          <button
+            type="submit"
+            class="btn btn-primary btn-shimmer"
+            [disabled]="store.isSpeichert()"
+          >
+            <svg lucideSave [size]="18" />
+            @if (store.isSpeichert()) {
+              Speichert …
+            } @else if (isNeu) {
+              Maschine anlegen
+            } @else {
+              Änderungen speichern
+            }
+          </button>
+          <a routerLink="/maschinen" class="btn btn-ghost">Abbrechen</a>
+        </div>
+      </form>
+
+      @if (store.maschine(); as maschine) {
+        <aside class="space-y-8 xl:col-span-5">
+          <form
+            class="card p-6"
+            [formGroup]="modellFormular"
+            (ngSubmit)="modellSpeichern(maschine)"
+            novalidate
+            aria-labelledby="modell-titel"
+          >
+            <h2 id="modell-titel" class="text-lg font-bold">
+              Modell {{ maschine.modell.hersteller }} {{ maschine.modell.herstellermodellnummer }}
+            </h2>
+            <p class="mt-1 text-sm text-chalk-muted">
+              Gilt für {{ maschine.modell.anzahlMaschinen }}
+              {{ maschine.modell.anzahlMaschinen === 1 ? 'Maschine' : 'Maschinen' }}.
+            </p>
+            <div class="mt-5 grid gap-4 sm:grid-cols-2">
+              <div>
+                <label for="modell-bezeichnung" class="field-label">Maschinentyp</label>
+                <input
+                  id="modell-bezeichnung"
+                  class="input"
+                  formControlName="bezeichnung"
+                  [attr.maxlength]="grenzen.bezeichnungLaenge"
+                />
+              </div>
+              <div>
+                <label for="modell-intervall" class="field-label">Wartungsintervall (Monate)</label>
+                <input
+                  id="modell-intervall"
+                  type="number"
+                  [min]="grenzen.minWartungsintervall"
+                  [max]="grenzen.maxWartungsintervall"
+                  class="input"
+                  formControlName="wartungsintervallMonate"
+                />
+              </div>
+            </div>
+            <div role="alert" class="empty:hidden">
+              @if (store.modellFehler.hasFehler()) {
+                <p class="mt-3 text-sm text-danger">
+                  {{ store.modellFehler.meldung() }}
+                  @for (fehler of store.modellFehler.feldfehler(); track fehler.feld) {
+                    {{ fehler.meldung }}
+                  }
+                </p>
+              }
+            </div>
+            @if (store.modellErfolgsmeldung()) {
+              <p class="mt-3 text-sm text-success" role="status">
+                {{ store.modellErfolgsmeldung() }}
+              </p>
+            }
+            <button type="submit" class="btn btn-outline btn-sm mt-5">Modell speichern</button>
+          </form>
+
+          <section class="card p-6" aria-labelledby="wartung-titel">
+            <h2 id="wartung-titel" class="flex items-center gap-2 text-lg font-bold">
+              <svg lucideWrench [size]="20" class="text-petrol-200" />Wartungen
+            </h2>
+            <p class="mt-1 text-sm">
+              Nächste Wartung:
+              <strong [class.text-danger]="isUeberfaellig(maschine.naechsteWartung)"
+                >{{ formatiereDatum(maschine.naechsteWartung) }}
+                @if (isUeberfaellig(maschine.naechsteWartung)) {
+                  (überfällig)
+                }
+              </strong>
+            </p>
+            @if (maschine.wartungen.length) {
+              <ol
+                class="mt-4 max-h-[32rem] space-y-3 overflow-auto pr-2"
+                tabindex="0"
+                aria-label="Wartungshistorie"
+              >
+                @for (wartung of maschine.wartungen; track wartung.id) {
+                  <li class="border-l-2 border-ink-500 pl-3 text-sm">
+                    <p>
+                      <strong>{{
+                        formatiereDatum(wartung.durchgefuehrtAm ?? wartung.geplantFuer)
+                      }}</strong>
+                      · {{ wartungsartText(wartung.art) }}
+                      @if (wartung.status === 'geplant') {
+                        · geplant
+                      }
+                      @if (wartung.betriebsstunden !== null) {
+                        · {{ formatiereZahl(wartung.betriebsstunden) }} h
+                      }
+                      @if (wartung.kostenBrutto !== null) {
+                        · {{ formatiereEuro(wartung.kostenBrutto) }} brutto
+                      }
+                    </p>
+                    @if (wartung.beschreibung) {
+                      <p class="text-chalk-muted">{{ wartung.beschreibung }}</p>
+                    }
+                  </li>
+                }
+              </ol>
+            } @else {
+              <p class="mt-4 text-sm text-chalk-muted">Keine Wartungen erfasst.</p>
+            }
+            @if (maschine.garantien.length) {
+              <h3 class="mt-6 font-bold">Garantien</h3>
+              <ul class="mt-2 space-y-1 text-sm">
+                @for (garantie of maschine.garantien; track garantie.id) {
+                  <li>
+                    {{ garantie.garantiegeber }}: {{ formatiereDatum(garantie.beginn) }} –
+                    {{ formatiereDatum(garantie.ende) }}
+                    <span class="badge badge-muted ml-1">{{ garantie.status }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+
+          <app-aenderungshistorie [eintraege]="store.historie()" />
+        </aside>
+      }
+    </div>
+  }
+</section>

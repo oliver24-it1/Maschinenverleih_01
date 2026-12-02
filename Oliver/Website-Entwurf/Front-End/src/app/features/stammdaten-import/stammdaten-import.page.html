@@ -1,110 +1,88 @@
-<!-- ============ KOPF ============ -->
 <section class="border-b border-ink-600">
   <div class="container-page grid gap-10 py-14 md:py-20 lg:grid-cols-12">
     <div class="lg:col-span-7">
-      <p class="eyebrow" appReveal>Verwaltung · Excel-Import</p>
-      <h1 class="mt-5 text-4xl font-black md:text-5xl" appReveal="1">Stammdaten einpflegen</h1>
+      <h1 class="mt-5 text-4xl font-black md:text-5xl" appReveal="1">Altdaten übernehmen</h1>
       <p class="mt-5 max-w-2xl text-lg text-chalk-muted" appReveal="2">
-        Übernehmen Sie Ihre bestehende Kundenliste aus Excel. Jede Zeile wird vor der Übernahme
-        geprüft – Sie sehen sofort, welche Datensätze vollständig sind und wo nachgebessert werden
-        muss.
-      </p>
-      <p class="mt-5 flex max-w-2xl gap-3 text-sm text-chalk-muted" appReveal="3">
-        <svg lucideLock [size]="18" class="mt-0.5 shrink-0 text-petrol-200" />
-        <span>
-          Die Datei wird nur in Ihrem Browser ausgewertet und nicht hochgeladen. Maschinendaten
-          werden nicht importiert, sondern im System neu erfasst.
-        </span>
+        Funktion um Altdaten zu übernehmen
       </p>
     </div>
-
-    <aside class="lg:col-span-5" aria-labelledby="anleitung-titel" appReveal="2">
-      <div class="card p-7">
-        <h2 id="anleitung-titel" class="text-lg font-bold">So funktioniert der Import</h2>
-        <ol class="mt-5 space-y-4">
-          <li class="flex gap-4">
-            <span class="schritt-nummer" aria-hidden="true">1</span>
-            <span
-              >Vorlage herunterladen oder eigene Liste verwenden – erste Zeile enthält die
-              Spaltennamen.</span
-            >
-          </li>
-          <li class="flex gap-4">
-            <span class="schritt-nummer" aria-hidden="true">2</span>
-            <span
-              >Datei ablegen. Pflicht sind <strong>Kundennummer</strong>,
-              <strong>E-Mail</strong> sowie <strong>Nachname</strong> bzw.
-              <strong>Firmenname</strong>.</span
-            >
-          </li>
-          <li class="flex gap-4">
-            <span class="schritt-nummer" aria-hidden="true">3</span>
-            <span>Vorschau prüfen, Fehler in Excel korrigieren und Datei erneut ablegen.</span>
-          </li>
-        </ol>
-        <button type="button" class="btn btn-outline btn-sm mt-7" (click)="vorlageHerunterladen()">
-          <svg lucideDownload [size]="16" />
-          Vorlage herunterladen (CSV)
-        </button>
-      </div>
-    </aside>
   </div>
 </section>
 
 <div class="container-page py-14">
-  <!-- ============ UPLOAD ============ -->
   <section aria-labelledby="upload-titel">
-    <h2 id="upload-titel" class="sr-only">Datei hochladen</h2>
-    <app-dropzone
-      [akzeptiert]="akzeptiert"
-      titel="Excel-Datei hier ablegen"
-      hinweis="Excel (.xlsx, .xls) oder CSV · höchstens 5 MB · es wird das erste Tabellenblatt gelesen"
-      [gesperrt]="beschaeftigt()"
-      (dateiGewaehlt)="verarbeite($event)"
-    />
+    <h2 id="upload-titel" class="sr-only">Importart und Datei</h2>
+    <fieldset class="mb-6">
+      <legend class="field-label">Was soll importiert werden?</legend>
+      <div class="segment">
+        @for (option of importartOptionen; track option.wert) {
+          <label class="segment-option">
+            <input
+              type="radio"
+              name="import-art"
+              class="sr-only"
+              [value]="option.wert"
+              [checked]="store.art() === option.wert"
+              [disabled]="store.isBeschaeftigt()"
+              (change)="setzeArt(option.wert)"
+            />
+            <span>{{ option.text }}</span>
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    @if (store.phase() === 'bereit' || store.phase() === 'fehler' || store.phase() === 'fertig') {
+      <app-dropzone
+        [akzeptiert]="akzeptierteDateitypen"
+        titel="Excel-Datei hier ablegen"
+        hinweis=""
+        [gesperrt]="store.isBeschaeftigt()"
+        (dateiGewaehlt)="verarbeiteDatei($event)"
+      />
+    }
   </section>
 
-  <!-- Statusmeldungen für Screenreader und sichtbares Lade-Feedback -->
   <div role="status" aria-live="polite" class="mt-8 empty:hidden">
-    @if (beschaeftigt()) {
+    @if (store.isBeschaeftigt()) {
       <div class="card ladeanzeige p-6">
         <div class="flex items-center gap-4">
           <svg lucideFileSpreadsheet [size]="26" class="shrink-0 text-petrol-200" />
           <div class="min-w-0 flex-1">
-            <p class="truncate font-bold">{{ dateiname() }}</p>
+            <p class="truncate font-bold">{{ store.dateiname() }}</p>
             <p class="text-sm text-chalk-muted">
-              {{ phase() === 'lesen' ? 'Datei wird gelesen …' : 'Daten werden geprüft …' }}
+              @switch (store.phase()) {
+                @case ('lesen') {
+                  Datei wird gelesen …
+                }
+                @case ('pruefen') {
+                  Daten werden vom Server geprüft (Probelauf, es wird nichts gespeichert) …
+                }
+                @default {
+                  Datensätze werden übernommen …
+                }
+              }
             </p>
           </div>
-          @if (phase() === 'lesen') {
-            <span class="text-sm tabular-nums text-chalk-muted" aria-hidden="true">
-              {{ (fortschritt() * 100).toFixed(0) }} %
-            </span>
-          }
         </div>
         <div
           class="fortschritt mt-5"
-          [class.unbestimmt]="phase() === 'auswerten'"
+          [class.unbestimmt]="store.phase() !== 'lesen'"
           role="progressbar"
-          aria-label="Fortschritt des Imports"
+          aria-label="Fortschritt"
           aria-valuemin="0"
           aria-valuemax="100"
-          [attr.aria-valuenow]="phase() === 'lesen' ? (fortschritt() * 100).toFixed(0) : null"
+          [attr.aria-valuenow]="
+            store.phase() === 'lesen' ? (store.fortschritt() * 100).toFixed(0) : null
+          "
         >
-          <div class="fortschritt-balken" [style.width.%]="fortschritt() * 100"></div>
+          <div class="fortschritt-balken" [style.width.%]="store.fortschritt() * 100"></div>
         </div>
       </div>
     }
-    @if (phase() === 'fertig' && ergebnis(); as e) {
-      <p class="sr-only">
-        {{ e.zusammenfassung.gesamt }} Zeilen eingelesen: {{ e.zusammenfassung.ok }} fehlerfrei,
-        {{ e.zusammenfassung.warnung }} mit Warnungen, {{ e.zusammenfassung.fehler }} mit Fehlern.
-      </p>
-    }
   </div>
 
-  <!-- ============ FEHLER ============ -->
-  @if (phase() === 'fehler') {
+  @if (store.phase() === 'fehler') {
     <div
       #fehlerBox
       tabindex="-1"
@@ -113,105 +91,149 @@
     >
       <svg lucideCircleAlert [size]="24" class="shrink-0 text-danger" />
       <div class="flex-1">
-        <p class="font-bold text-danger">Datei konnte nicht importiert werden</p>
-        <p class="mt-1">{{ fehlermeldung() }}</p>
+        <p class="font-bold text-danger">Import nicht möglich</p>
+        <p class="mt-1">{{ store.fehlermeldung() }}</p>
       </div>
-      <button type="button" class="btn btn-ghost btn-sm self-start" (click)="zuruecksetzen()">
-        <svg lucideRotateCcw [size]="16" />
-        Zurücksetzen
+      <button type="button" class="btn btn-ghost btn-sm self-start" (click)="store.setzeZurueck()">
+        <svg lucideRotateCcw [size]="16" />Zurücksetzen
       </button>
     </div>
   }
 
-  <!-- ============ ERGEBNIS ============ -->
-  @if (ergebnis(); as e) {
+  @if (store.phase() === 'fertig' && store.ergebnis(); as ergebnis) {
+    <div
+      #abschlussBox
+      tabindex="-1"
+      role="status"
+      class="card mt-8 flex flex-col gap-5 border-petrol-400 p-6 md:flex-row md:items-center md:justify-between"
+    >
+      <div class="flex gap-4">
+        <svg lucideCircleCheck [size]="26" class="shrink-0 text-success" />
+        <div>
+          <p class="text-lg font-bold">
+            {{ ergebnis.uebernommen }} {{ importartZiel[store.art()].text }} übernommen.
+          </p>
+          <p class="mt-1 text-sm text-chalk-muted">
+            {{ ergebnis.zusammenfassung.vorhanden }} waren schon vorhanden,
+            {{ ergebnis.zusammenfassung.fehler }} fehlerhaft,
+            {{ ergebnis.zusammenfassung.dublette }} vermutete Dubletten. Alle Details stehen im
+            Importprotokoll.
+          </p>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <a
+          class="btn btn-outline btn-sm"
+          routerLink="/protokoll"
+          [queryParams]="{ lauf: ergebnis.laufId }"
+          >Protokoll ansehen</a
+        >
+        <a class="btn btn-primary btn-sm" [routerLink]="importartZiel[store.art()].route"
+          >Zu den {{ importartZiel[store.art()].text }}</a
+        >
+      </div>
+    </div>
+  }
+
+  @if (store.analyse(); as analyse) {
     <section aria-labelledby="ergebnis-titel" class="ergebnis-ein mt-14">
       <div class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <p class="eyebrow">Vorschau</p>
+          <p class="eyebrow">
+            {{ store.phase() === 'fertig' ? 'Ergebnis' : 'Vorschau (Probelauf)' }}
+          </p>
           <h2
             id="ergebnis-titel"
             #ergebnisUeberschrift
             tabindex="-1"
             class="mt-3 text-2xl font-bold break-all md:text-3xl"
           >
-            {{ e.dateiname }}
+            {{ analyse.dateiname }}
           </h2>
-          <p class="mt-1 text-sm text-chalk-muted">Tabellenblatt „{{ e.tabellenblatt }}“</p>
+          @if (store.blaetter().length > 1 && store.phase() !== 'fertig') {
+            <label for="blatt-wahl" class="field-label mt-4">Tabellenblatt</label>
+            <select
+              #blattAuswahl
+              id="blatt-wahl"
+              class="input max-w-xs"
+              [value]="store.blatt()"
+              (change)="waehleBlatt(blattAuswahl.value)"
+            >
+              @for (blatt of store.blaetter(); track blatt) {
+                <option [value]="blatt" [selected]="blatt === store.blatt()">{{ blatt }}</option>
+              }
+            </select>
+          } @else {
+            <p class="mt-1 text-sm text-chalk-muted">Tabellenblatt „{{ analyse.tabellenblatt }}“</p>
+          }
         </div>
-        <button
-          type="button"
-          class="btn btn-ghost btn-sm self-start md:self-auto"
-          (click)="zuruecksetzen()"
-        >
-          <svg lucideRotateCcw [size]="16" />
-          Andere Datei wählen
-        </button>
+        <div class="flex flex-wrap gap-3 self-start md:self-auto">
+          <button type="button" class="btn btn-ghost btn-sm" (click)="ladeProtokollHerunter()">
+            <svg lucideDownload [size]="16" />Protokoll (CSV)
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" (click)="store.setzeZurueck()">
+            <svg lucideRotateCcw [size]="16" />Andere Datei
+          </button>
+        </div>
       </div>
 
-      <!-- Kennzahlen -->
       <dl
-        class="mt-8 grid grid-cols-2 gap-px overflow-hidden border border-ink-600 bg-ink-600 lg:grid-cols-4"
+        class="mt-8 grid grid-cols-2 gap-px overflow-hidden border border-ink-600 bg-ink-600 md:grid-cols-3 lg:grid-cols-5"
       >
         <div class="kennzahl">
-          <dt>Zeilen gesamt</dt>
-          <dd>{{ e.zusammenfassung.gesamt.toLocaleString('de-DE') }}</dd>
+          <dt>Zeilen</dt>
+          <dd>{{ analyse.zusammenfassung.gesamt }}</dd>
         </div>
         <div class="kennzahl">
-          <dt class="flex items-center gap-2">
-            <svg lucideCircleCheck [size]="16" class="text-success" /> Fehlerfrei
-          </dt>
-          <dd class="text-success">{{ e.zusammenfassung.ok.toLocaleString('de-DE') }}</dd>
+          <dt>Neu</dt>
+          <dd class="text-success">{{ analyse.zusammenfassung.neu }}</dd>
         </div>
         <div class="kennzahl">
-          <dt class="flex items-center gap-2">
-            <svg lucideTriangleAlert [size]="16" class="text-warning" /> Mit Warnungen
-          </dt>
-          <dd class="text-warning">{{ e.zusammenfassung.warnung.toLocaleString('de-DE') }}</dd>
+          <dt>Fehlerhaft</dt>
+          <dd class="text-danger">{{ analyse.zusammenfassung.fehler }}</dd>
         </div>
         <div class="kennzahl">
-          <dt class="flex items-center gap-2">
-            <svg lucideCircleAlert [size]="16" class="text-danger" /> Mit Fehlern
-          </dt>
-          <dd class="text-danger">{{ e.zusammenfassung.fehler.toLocaleString('de-DE') }}</dd>
+          <dt>Vermutete Dubletten</dt>
+          <dd class="text-warning">{{ analyse.zusammenfassung.dublette }}</dd>
+        </div>
+        <div class="kennzahl">
+          <dt>Schon vorhanden</dt>
+          <dd>{{ analyse.zusammenfassung.vorhanden }}</dd>
         </div>
       </dl>
 
-      @if (e.zuordnung.fehlendePflicht.length) {
-        <div class="card mt-6 flex gap-4 border-danger/60 p-5" role="note">
-          <svg lucideCircleAlert [size]="22" class="shrink-0 text-danger" />
-          <p>
-            <strong class="text-danger">Pflichtspalte nicht gefunden:</strong>
-            @for (f of e.zuordnung.fehlendePflicht; track f; let letzte = $last) {
-              {{ feldnamen[f] }}{{ letzte ? '' : ', ' }}
+      @if (analyse.hinweise.length) {
+        <div class="card mt-6 flex gap-4 p-5" role="note">
+          <svg lucideInfo [size]="20" class="mt-0.5 shrink-0 text-petrol-200" />
+          <ul class="space-y-1.5 text-sm">
+            @for (hinweis of analyse.hinweise; track $index) {
+              <li>{{ hinweis }}</li>
             }
-            . Bitte die Spaltenüberschrift in Excel anpassen (siehe Vorlage).
-          </p>
+          </ul>
         </div>
       }
 
-      <!-- Spaltenzuordnung -->
       <details class="card zuordnung mt-6">
         <summary class="flex cursor-pointer items-center gap-3 p-5 font-medium">
           <svg lucideInfo [size]="18" class="shrink-0 text-petrol-200" />
-          Spaltenzuordnung: {{ e.zuordnung.erkannt.length }} erkannt,
-          {{ e.zuordnung.ignoriert.length }} nicht verwendet
+          Spaltenzuordnung: {{ analyse.spalten.erkannt.length }} erkannt,
+          {{ analyse.spalten.ignoriert.length }} nicht verwendet
         </summary>
         <div class="grid gap-6 border-t border-ink-600 p-5 md:grid-cols-2">
           <div>
-            <h3 class="text-sm font-bold text-chalk-muted">Erkannt</h3>
+            <h3 class="text-sm font-bold text-chalk-muted">Excel-Spalte → Datenmodell</h3>
             <ul class="mt-3 flex flex-wrap gap-2">
-              @for (z of e.zuordnung.erkannt; track z.spalte) {
-                <li class="badge badge-success">{{ z.spalte }} → {{ feldnamen[z.feld] }}</li>
+              @for (zuordnung of analyse.spalten.erkannt; track zuordnung.spalte) {
+                <li class="badge badge-success">{{ zuordnung.spalte }} → {{ zuordnung.feld }}</li>
               }
             </ul>
           </div>
           <div>
             <h3 class="text-sm font-bold text-chalk-muted">Nicht verwendet</h3>
-            @if (e.zuordnung.ignoriert.length) {
+            @if (analyse.spalten.ignoriert.length) {
               <ul class="mt-3 flex flex-wrap gap-2">
-                @for (s of e.zuordnung.ignoriert; track $index) {
-                  <li class="badge badge-muted">{{ s }}</li>
+                @for (spalte of analyse.spalten.ignoriert; track $index) {
+                  <li class="badge badge-muted">{{ spalte }}</li>
                 }
               </ul>
             } @else {
@@ -221,10 +243,9 @@
         </div>
       </details>
 
-      <!-- Filter -->
       <div class="mt-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div class="w-full lg:max-w-sm">
-          <label for="import-suche" class="field-label">Datensätze durchsuchen</label>
+          <label for="import-suche" class="field-label">Zeilen durchsuchen</label>
           <div class="relative">
             <svg
               lucideSearch
@@ -232,29 +253,29 @@
               class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-chalk-muted"
             />
             <input
+              #suchfeld
               id="import-suche"
               type="search"
               class="input !pl-10"
-              placeholder="Name, Nummer, E-Mail …"
+              placeholder="Name, Nummer, Meldung …"
               autocomplete="off"
-              [value]="suchbegriff()"
-              (input)="suchbegriff.set($any($event.target).value)"
+              [value]="store.suchbegriff()"
+              (input)="store.suchbegriff.set(suchfeld.value)"
             />
           </div>
         </div>
-
         <fieldset>
           <legend class="field-label">Nach Status filtern</legend>
           <div class="segment">
-            @for (option of statusOptionen(); track option.wert) {
+            @for (option of store.statusOptionen(); track option.wert) {
               <label class="segment-option">
                 <input
                   type="radio"
                   name="status-filter"
                   class="sr-only"
                   [value]="option.wert"
-                  [checked]="statusFilter() === option.wert"
-                  (change)="setzeStatusFilter(option.wert)"
+                  [checked]="store.statusFilter() === option.wert"
+                  (change)="store.statusFilter.set(option.wert)"
                 />
                 <span
                   >{{ option.text }}
@@ -266,14 +287,13 @@
         </fieldset>
       </div>
 
-      <!-- Tabelle -->
       <app-data-table
         class="mt-6"
-        [spalten]="spalten"
-        [zeilen]="gefilterteZeilen()"
+        [spalten]="store.spalten()"
+        [zeilen]="store.gefilterteZeilen()"
         [zeilenSchluessel]="zeilenSchluessel"
-        [beschriftung]="'Importvorschau ' + e.dateiname"
-        leerText="Keine Datensätze passen zum Filter."
+        [beschriftung]="'Importvorschau ' + analyse.dateiname"
+        leerText="Keine Zeilen passen zum Filter."
       >
         <ng-template #zelle let-zeile let-spalte="spalte">
           @switch (spalte) {
@@ -281,106 +301,102 @@
               <span class="tabular-nums text-chalk-muted">{{ zeile.zeilennummer }}</span>
             }
             @case ('status') {
-              @switch (zeile.status) {
-                @case ('ok') {
-                  <span class="badge badge-success"><svg lucideCircleCheck [size]="13" />OK</span>
-                }
-                @case ('warnung') {
-                  <span class="badge badge-warning"
-                    ><svg lucideTriangleAlert [size]="13" />Warnung</span
-                  >
-                }
-                @case ('fehler') {
-                  <span class="badge badge-danger"
-                    ><svg lucideCircleAlert [size]="13" />Fehler</span
-                  >
-                }
-              }
-            }
-            @case ('kundennummer') {
-              <span class="font-medium tabular-nums">{{ zeile.daten.kundennummer || '–' }}</span>
-            }
-            @case ('name') {
-              <span class="font-medium">{{ anzeigename(zeile) || '–' }}</span>
-              <span class="block text-xs text-chalk-muted">
-                {{ zeile.daten.kundentyp === 'unternehmen' ? 'Unternehmen' : 'Privat' }}
-                @if (zeile.daten.ustIdnr) {
-                  · {{ zeile.daten.ustIdnr }}
-                }
-              </span>
-            }
-            @case ('email') {
-              <span class="[overflow-wrap:anywhere]">{{ zeile.daten.email || '–' }}</span>
-            }
-            @case ('telefon') {
-              <span class="whitespace-nowrap">{{ zeile.daten.telefon || '–' }}</span>
-            }
-            @case ('anschrift') {
-              @if (zeile.daten.strasse || zeile.daten.ort) {
-                {{ zeile.daten.strasse }} {{ zeile.daten.hausnummer }}
-                @if (zeile.daten.adresszusatz) {
-                  <span class="block text-xs text-chalk-muted">{{ zeile.daten.adresszusatz }}</span>
-                }
-                <span class="block">{{ zeile.daten.plz }} {{ zeile.daten.ort }}</span>
-              } @else {
-                <span class="text-chalk-muted">–</span>
+              <app-zeilen-status [status]="zeile.status" />
+              @if (zeile.status === 'dublette' && store.phase() === 'vorschau') {
+                <label class="mt-2 flex items-center gap-2 text-sm">
+                  <input
+                    #dublettenHaken
+                    type="checkbox"
+                    class="size-4 accent-orange-500"
+                    [checked]="store.einbezogeneDubletten().has(zeile.zeilennummer)"
+                    (change)="store.schalteDubletteUm(zeile.zeilennummer, dublettenHaken.checked)"
+                  />
+                  trotzdem übernehmen
+                </label>
               }
             }
             @case ('hinweise') {
-              @if (zeile.meldungen.length) {
-                <ul class="space-y-1.5">
-                  @for (m of zeile.meldungen; track $index) {
-                    <li
-                      class="flex gap-2"
-                      [class.text-danger]="m.schwere === 'fehler'"
-                      [class.text-warning]="m.schwere === 'warnung'"
-                    >
-                      <span class="sr-only">{{
-                        m.schwere === 'fehler' ? 'Fehler:' : 'Warnung:'
-                      }}</span>
-                      @if (m.schwere === 'fehler') {
-                        <svg lucideCircleAlert [size]="14" class="mt-1 shrink-0" />
-                      } @else {
-                        <svg lucideTriangleAlert [size]="14" class="mt-1 shrink-0" />
-                      }
-                      <span>{{ m.text }}</span>
-                    </li>
-                  }
-                </ul>
-              } @else {
-                <span class="text-chalk-muted">Keine</span>
+              <app-meldungen-liste [meldungen]="zeile.meldungen" />
+            }
+            @case ('name') {
+              <span class="font-medium">{{ zeile.anzeige.name || '–' }}</span>
+              @if (zeile.anzeige.ansprechpartner) {
+                <span class="block text-xs text-chalk-muted"
+                  >Ansprechpartner: {{ zeile.anzeige.ansprechpartner }}</span
+                >
               }
+              <span class="block text-xs text-chalk-muted">{{
+                zeile.anzeige.kundentyp === 'unternehmen'
+                  ? 'Unternehmen'
+                  : zeile.anzeige.kundentyp === 'privat'
+                    ? 'Privat'
+                    : ''
+              }}</span>
+            }
+            @case ('kontakt') {
+              <span class="block [overflow-wrap:anywhere]">{{ zeile.anzeige.email || '–' }}</span>
+              <span class="block text-xs text-chalk-muted">{{ zeile.anzeige.telefon }}</span>
+            }
+            @default {
+              <span
+                [class.font-medium]="spalte === 'kundennummer' || spalte === 'inventarnummer'"
+                >{{ anzeigeWert(zeile, spalte) || '–' }}</span
+              >
             }
           }
         </ng-template>
       </app-data-table>
 
-      <!-- Abschluss -->
-      <div
-        class="card mt-10 flex flex-col gap-5 p-6 md:flex-row md:items-center md:justify-between"
-      >
-        <div class="flex gap-4">
-          <svg lucideDatabase [size]="24" class="shrink-0 text-petrol-200" />
-          <div>
-            <p class="font-bold">
-              {{ e.zusammenfassung.ok + e.zusammenfassung.warnung }} von
-              {{ e.zusammenfassung.gesamt }} Datensätzen sind übernahmefähig.
-            </p>
-            <p id="uebernahme-hinweis" class="mt-1 text-sm text-chalk-muted">
-              Die Übernahme in die Datenbank folgt mit der Supabase-Anbindung. Dort werden alle
-              Daten serverseitig erneut geprüft.
-            </p>
+      @if (store.phase() === 'vorschau') {
+        <div class="card mt-10 p-6">
+          <div class="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+            <div class="flex gap-4">
+              <svg lucideDatabase [size]="24" class="shrink-0 text-petrol-200" />
+              <div>
+                <p class="font-bold">
+                  {{ store.anzahlUebernahme() }} Datensätze werden übernommen.
+                </p>
+                <p id="uebernahme-hinweis" class="mt-1 text-sm text-chalk-muted">
+                  {{ analyse.zusammenfassung.fehler }} fehlerhafte Zeilen und nicht ausgewählte
+                  Dubletten werden nur protokolliert. Bereits vorhandene Datensätze werden nicht
+                  verändert.
+                </p>
+              </div>
+            </div>
+            @if (!store.isBestaetigungOffen()) {
+              <button
+                type="button"
+                class="btn btn-primary shrink-0"
+                [disabled]="store.anzahlUebernahme() === 0"
+                aria-describedby="uebernahme-hinweis"
+                (click)="store.isBestaetigungOffen.set(true)"
+              >
+                In Datenbank übernehmen
+              </button>
+            } @else {
+              <div
+                class="flex flex-wrap items-center gap-3"
+                role="group"
+                aria-label="Übernahme bestätigen"
+              >
+                <span class="text-sm font-medium"
+                  >Wirklich {{ store.anzahlUebernahme() }} Datensätze speichern?</span
+                >
+                <button type="button" class="btn btn-primary btn-sm" (click)="uebernehmen()">
+                  Ja, übernehmen
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-sm"
+                  (click)="store.isBestaetigungOffen.set(false)"
+                >
+                  Abbrechen
+                </button>
+              </div>
+            }
           </div>
         </div>
-        <button
-          type="button"
-          class="btn btn-primary shrink-0"
-          aria-disabled="true"
-          aria-describedby="uebernahme-hinweis"
-        >
-          In Datenbank übernehmen
-        </button>
-      </div>
+      }
     </section>
   }
 </div>

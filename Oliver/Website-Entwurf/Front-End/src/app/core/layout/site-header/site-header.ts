@@ -1,14 +1,24 @@
 import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { LucideClock, LucideMenu, LucideX } from '@lucide/angular';
-import { filter } from 'rxjs';
+import { LucideClock, LucideLogOut, LucideMenu, LucideUserRound, LucideX } from '@lucide/angular';
+import { EMPTY, catchError, filter } from 'rxjs';
 
+import { ANMELDE_ROUTE } from '../../auth/anmelde-ziel';
+import { AuthService } from '../../auth/auth.service';
 import { HAUPTNAVIGATION, SLOGAN } from '../../navigation';
 
 @Component({
   selector: 'app-site-header',
-  imports: [RouterLink, RouterLinkActive, LucideMenu, LucideX, LucideClock],
+  imports: [
+    RouterLink,
+    RouterLinkActive,
+    LucideMenu,
+    LucideX,
+    LucideClock,
+    LucideLogOut,
+    LucideUserRound,
+  ],
   templateUrl: './site-header.html',
   host: {
     class: 'sticky top-0 z-40 block',
@@ -16,9 +26,14 @@ import { HAUPTNAVIGATION, SLOGAN } from '../../navigation';
   },
 })
 export class SiteHeader {
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
   protected readonly navigation = HAUPTNAVIGATION;
   protected readonly slogan = SLOGAN;
   protected readonly menueOffen = signal(false);
+  protected readonly profil = this.auth.profil;
+  protected readonly anmeldeRoute = ANMELDE_ROUTE;
 
   private readonly menueKnopf = viewChild.required<ElementRef<HTMLButtonElement>>('menueKnopf');
 
@@ -33,6 +48,13 @@ export class SiteHeader {
 
   protected umschalten(): void {
     this.menueOffen.update((offen) => !offen);
+  }
+
+  protected abmelden(): void {
+    this.auth
+      .abmelden()
+      .pipe(catchError(() => EMPTY))
+      .subscribe({ complete: () => void this.router.navigate([ANMELDE_ROUTE]) });
   }
 
   protected schliesseMenueMitFokus(): void {
