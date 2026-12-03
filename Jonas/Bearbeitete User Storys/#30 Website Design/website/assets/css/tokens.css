@@ -1,0 +1,98 @@
+/* Kettenhof NRW: Design-Tokens
+   Alle Farben, Schriften, Abstände, Radien und Zeiten an einer Stelle.
+   Grundlage: Corporate Design #39 (Kombination A, 60-30-10) und Kontrastregeln aus #27. */
+
+@font-face {
+  font-family: "Geist";
+  src: url("../fonts/geist-variable.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Farben: Grundfarbe 60 % */
+  --schwarz: #000000;
+  --schwarz-1: #0b0b0b;      /* Flächen, die sich leicht abheben */
+  --schwarz-2: #141414;      /* Karten, Eingabefelder */
+  --schwarz-3: #1d1d1d;      /* Hover auf Karten */
+  --linie: #2b2b2b;          /* feine Trennlinien */
+  --linie-stark: #4a4a4a;    /* Rahmen von Feldern */
+
+  /* Farben: Zweitfarbe 30 % (nur als Fläche, nie als Schrift auf Schwarz) */
+  --petrol: #1f5f6b;
+  --petrol-hell: #286f7c;    /* Hover auf Petrol */
+  --petrol-linie: #3c8a97;   /* Kennungslinie, Kachel-Linien, Karte: helles Petrol, auf Schwarz sichtbar */
+  --petrol-dunkel: #174a54;  /* Bildfelder in Kacheln */
+  --petrol-tief: #10363d;    /* tiefe Flächen im Mega-Menü */
+
+  /* Farben: Akzent 10 % (Call to Action, Preise, aktive Zustände) */
+  --orange: #f26a1b;
+  --orange-hell: #f5823e;    /* Hover auf orangen Flächen */
+
+  /* Schrift */
+  --weiss: #ffffff;
+  --text: #ffffff;
+  --text-2: #b4b4b4;         /* Nebentext auf Schwarz, 9,4 : 1 */
+  --text-2-petrol: #d6e3e6;  /* Nebentext auf Petrol, 5,7 : 1 */
+
+  /* Statusfarbe nur für Fehlermeldungen, nie zur Gestaltung */
+  --fehler: #ff7b72;         /* auf Schwarz 7,6 : 1 */
+
+  /* Schriften */
+  --schrift-display: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --schrift-text: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Schriftgrößen (fließend zwischen 360 und 1440 px) */
+  --fs-xs: 0.8125rem;                                  /* 13 px */
+  --fs-sm: 0.9375rem;                                  /* 15 px */
+  --fs-base: 1.0625rem;                                /* 17 px */
+  --fs-lg: 1.25rem;                                    /* 20 px */
+  --fs-xl: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem);   /* 22 bis 28 px */
+  --fs-2xl: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);    /* 28 bis 40 px */
+  --fs-h1: clamp(2rem, 1.4rem + 2.8vw, 4rem);          /* 32 bis 64 px, Geist fett */
+  --fs-h2: clamp(2rem, 1.5rem + 2vw, 3.5rem);          /* 32 bis 56 px, Geist fett */
+  --fs-h3: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem);   /* 22 bis 28 px, Geist fett */
+  --fs-preis-gross: clamp(2rem, 1.6rem + 1.6vw, 3rem);
+
+  --zeilenhoehe-text: 1.6;
+  --zeilenhoehe-eng: 1.1;
+
+  /* Abstände (4-px-Raster) */
+  --a-1: 0.25rem;   /* 4 */
+  --a-2: 0.5rem;    /* 8 */
+  --a-3: 0.75rem;   /* 12 */
+  --a-4: 1rem;      /* 16 */
+  --a-5: 1.5rem;    /* 24 */
+  --a-6: 2rem;      /* 32 */
+  --a-7: 3rem;      /* 48 */
+  --a-8: 4rem;      /* 64 */
+  --a-9: 6rem;      /* 96 */
+  --a-10: 8rem;     /* 128 */
+  --abschnitt: clamp(4rem, 2.5rem + 6vw, 8rem);  /* Abstand zwischen Abschnitten */
+
+  /* Raster */
+  --inhalt-max: 90rem;                              /* 1440 px */
+  --rand: clamp(1rem, 0.4rem + 3vw, 4rem);          /* 16 bis 64 px */
+  --spalten-abstand: clamp(1rem, 0.8rem + 0.8vw, 1.5rem);
+  --text-max: 68ch;
+
+  /* Formen */
+  --radius: 2px;
+  --radius-max: 4px;
+  --rahmen: 1px;
+  --ziel: 44px;                                     /* Mindestgröße für Bedienelemente */
+
+  /* Fokus */
+  --fokus-farbe: var(--orange);
+  --fokus-breite: 3px;
+
+  /* Bewegung */
+  --zeit-kurz: 120ms;
+  --zeit: 200ms;
+  --kurve: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Höhe des Kopfbereichs */
+  --kopf-hoehe: 4.5rem;
+}
+

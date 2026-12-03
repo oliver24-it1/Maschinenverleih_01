@@ -1,0 +1,209 @@
+/* Kettenhof NRW: Grundlagen (Reset, Typo, Raster, Fokus, Browser-Oberflächen) */
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--kopf-hoehe) + var(--a-4));
+  color-scheme: dark;
+  scrollbar-color: var(--linie-stark) var(--schwarz);
+}
+
+body {
+  margin: 0;
+  background: var(--schwarz);
+  color: var(--text);
+  font-family: var(--schrift-text);
+  font-size: var(--fs-base);
+  line-height: var(--zeilenhoehe-text);
+  font-feature-settings: "ss01" 0;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  caret-color: var(--orange);
+}
+
+body.menue-offen { overflow: hidden; }
+
+img, svg, video { display: block; max-width: 100%; }
+img { height: auto; }
+
+h1, h2, h3, h4, p, ul, ol, dl, figure, blockquote { margin: 0; }
+ul[role="list"], ol[role="list"] { list-style: none; padding: 0; }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-color: var(--orange); }
+
+::selection { background: var(--orange); color: var(--schwarz); }
+
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: var(--schwarz); }
+::-webkit-scrollbar-thumb { background: var(--linie-stark); border: 3px solid var(--schwarz); border-radius: var(--radius-max); }
+
+/* Fokus: immer sichtbar, auf Petrol in Weiß, weil Orange dort nur 2,4 : 1 hat */
+:focus { outline: none; }
+:focus-visible {
+  outline: var(--fokus-breite) solid var(--fokus-farbe);
+  outline-offset: 2px;
+}
+.auf-petrol { --fokus-farbe: var(--weiss); }
+
+/* Sprunglink */
+.sprunglink {
+  position: absolute;
+  left: var(--a-4);
+  top: var(--a-2);
+  z-index: 100;
+  padding: var(--a-3) var(--a-4);
+  background: var(--weiss);
+  color: var(--schwarz);
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: var(--radius);
+  transform: translateY(-200%);
+}
+.sprunglink:focus-visible { transform: none; }
+
+.nur-sr {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
+}
+
+/* Typo */
+.display, .h2, .h3 {
+  font-family: var(--schrift-text);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.h2 { font-size: var(--fs-h2); }
+.h3 { font-size: var(--fs-h3); line-height: 1.15; letter-spacing: -0.02em; }
+
+.h1-text {
+  font-family: var(--schrift-text);
+  font-weight: 700;
+  font-size: var(--fs-h1);
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.titel {
+  font-family: var(--schrift-text);
+  font-weight: 650;
+  font-size: var(--fs-xl);
+  line-height: 1.2;
+  letter-spacing: -0.012em;
+}
+
+.einleitung {
+  font-size: var(--fs-lg);
+  line-height: 1.5;
+  color: var(--text-2);
+  max-width: 52ch;
+  text-wrap: pretty;
+}
+
+.klein { font-size: var(--fs-sm); }
+.nebentext { color: var(--text-2); }
+.auf-petrol .nebentext { color: var(--text-2-petrol); }
+
+.text-fluss > * + * { margin-top: var(--a-4); }
+.text-fluss { max-width: var(--text-max); }
+.text-fluss h2 { margin-top: var(--a-7); }
+.text-fluss h3 { margin-top: var(--a-6); }
+.text-fluss ul { padding-left: 1.2em; }
+.text-fluss li + li { margin-top: var(--a-2); }
+.text-fluss li::marker { color: var(--orange); }
+
+.ziffern { font-variant-numeric: tabular-nums; }
+
+/* Raster */
+.huelle {
+  width: 100%;
+  max-width: calc(var(--inhalt-max) + 2 * var(--rand));
+  margin-inline: auto;
+  padding-inline: var(--rand);
+}
+
+.abschnitt { padding-block: var(--abschnitt); }
+.abschnitt + .abschnitt { padding-top: 0; }
+.abschnitt--linie { border-top: var(--rahmen) solid var(--linie); }
+.abschnitt--petrol { background: var(--petrol); }
+.abschnitt--petrol + .abschnitt { padding-top: var(--abschnitt); }
+
+.raster {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--spalten-abstand);
+}
+
+.abschnitt-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--a-4) var(--a-6);
+  margin-bottom: var(--a-7);
+}
+.abschnitt-kopf p { max-width: 46ch; color: var(--text-2); }
+
+/* Platzhalter für echte Fotos */
+.platzhalter {
+  position: relative;
+  display: grid;
+  place-items: end start;
+  background: var(--petrol-dunkel);
+  color: var(--text-2-petrol);
+  overflow: hidden;
+  isolation: isolate;
+}
+.platzhalter__info {
+  position: relative;
+  z-index: 2;
+  margin: var(--a-3);
+  padding: var(--a-1) var(--a-2);
+  background: var(--schwarz);
+  color: var(--text-2);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  border-radius: var(--radius);
+}
+.platzhalter__info b { color: var(--weiss); font-weight: 600; }
+.platzhalter > svg.geraet {
+  position: absolute;
+  inset: 12% 10% 18%;
+  width: 80%;
+  height: 70%;
+  z-index: 1;
+}
+
+
+/* Umlaut in The FrontMan: Grundbuchstabe plus zwei Punkte */
+.uml { position: relative; display: inline-block; }
+[aria-hidden="true"] > .uml { white-space: nowrap; }
+.uml::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -0.36em;
+  width: 0.46em;
+  height: 0.12em;
+  transform: translateX(-50%);
+  background: linear-gradient(to right, currentColor 0 32%, transparent 32% 68%, currentColor 68% 100%);
+}
+
+/* Trennlinien liegen genau mittig zwischen zwei Abschnitten: gleicher Abstand darüber und darunter */
+.abschnitt { --abschnitt-rand: calc(var(--abschnitt) * 0.7); padding-block: var(--abschnitt-rand); }
+.abschnitt + .abschnitt { padding-top: var(--abschnitt-rand); }
+.abschnitt + .abschnitt:not(.abschnitt--linie):not(.abschnitt--petrol) { padding-top: 0; }
+.abschnitt.abschnitt--petrol { padding-block: var(--abschnitt); }
+.abschnitt--petrol + .abschnitt { padding-top: var(--abschnitt); border-top: 0; }
